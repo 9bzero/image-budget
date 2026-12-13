@@ -1,0 +1,49 @@
+{
+  "name": "image-budget",
+  "version": "0.1.0",
+  "description": "Zero-dependency CLI that enforces web image budgets: per-format file-size limits, dimensions parsed from PNG/JPEG/WebP/GIF/SVG/AVIF headers, oversized-for-display warnings, and total page-weight reports.",
+  "type": "module",
+  "main": "./src/index.js",
+  "types": "./src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./src/index.js",
+      "default": "./src/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "image-budget": "./src/cli.js"
+  },
+  "files": [
+    "src",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "author": "9bzero",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/9bzero/image-budget.git"
+  },
+  "keywords": [
+    "images",
+    "performance",
+    "web-performance",
+    "budget",
+    "cli",
+    "ci",
+    "png",
+    "jpeg",
+    "webp",
+    "page-weight"
+  ]
+}

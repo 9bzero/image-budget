@@ -1,0 +1,175 @@
+#!/usr/bin/env node
+import { readFileSync, readdirSync, statSync, openSync, readSync, closeSync } from 'node:fs';
+import { join, extname } from 'node:path';
+import { checkImages, formatReport, exitCodeFor, parseSize } from './index.js';
+
+const HELP = `image-budget — size and dimension budgets for web images
+
+Usage:
+  image-budget [paths...] [options]     (default path: current directory)
+
+Directories are scanned recursively (node_modules and .git are skipped).
+Dimensions are read from PNG/JPEG/WebP/GIF/SVG/AVIF/HEIC/BMP headers —
+nothing is decoded, so it is fast even on large folders.
+
+Options:
+  --budget <fmt>=<size>  per-format budget, repeatable/comma list
+                         e.g. --budget jpg=150kb,png=250kb,svg=30kb
+                         a bare size (--budget 200kb) applies to all formats
+  --total <size>         combined page-weight budget, e.g. --total 1.5mb
+  --max-width <px>       warn about images wider than this
+  --max-height <px>      warn about images taller than this
+  --display-width <px>   CSS width images are shown at (oversize/undersize checks)
+  --display-height <px>  CSS height images are shown at
+  --dpr <n>              device pixel ratio to serve (default: 2)
+  --config <path>        JSON config: {budgets,totalBudget,maxWidth,displayWidth,dpr,...}
+  --json                 print the full result as JSON
+  --strict               warnings also fail (exit 1)
+  --quiet                print only the summary line on success
+  -h, --help             show this help
+  -v, --version          show version
+
+Default budgets: jpeg/webp/heic 200 KiB, png/bmp 300 KiB, avif 150 KiB,
+gif 500 KiB, svg 50 KiB. Sizes accept kb/mb (decimal) and kib/mib (binary).
+
+Exit codes: 0 = within budget, 1 = over budget / issues, 2 = usage or IO error.`;
+
+const IMAGE_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif', '.svg', '.avif', '.heic', '.heif', '.bmp']);
+const SKIP_DIRS = new Set(['node_modules', '.git']);
+
+function fail(message) {
+  console.error(`image-budget: ${message}`);
+  console.error('Run "image-budget --help" for usage.');
+  process.exit(2);
+}
+
+function parseArgs(argv) {
+  const opts = { paths: [], budgets: {}, json: false, strict: false, quiet: false };
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    const eq = arg.indexOf('=');
+    const flag = arg.startsWith('--') && eq !== -1 ? arg.slice(0, eq) : arg;
+    const inline = arg.startsWith('--') && eq !== -1 ? arg.slice(eq + 1) : undefined;
+    const take = () => {
+      if (inline !== undefined) return inline;
+      if (i + 1 >= argv.length) fail(`${flag} needs a value`);
+      return argv[++i];
+    };
+    const takeNumber = () => {
+      const n = Number(take());
+      if (!Number.isFinite(n) || n <= 0) fail(`${flag} expects a positive number`);
+      return n;
+    };
+    switch (flag) {
+      case '-h': case '--help': console.log(HELP); process.exit(0); break;
+      case '-v': case '--version': {
+        const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+        console.log(pkg.version);
+        process.exit(0);
+        break;
+      }
+      case '--json': opts.json = true; break;
+      case '--strict': opts.strict = true; break;
+      case '--quiet': opts.quiet = true; break;
+      case '--total': opts.totalBudget = take(); break;
+      case '--max-width': opts.maxWidth = takeNumber(); break;
+      case '--max-height': opts.maxHeight = takeNumber(); break;
+      case '--display-width': opts.displayWidth = takeNumber(); break;
+      case '--display-height': opts.displayHeight = takeNumber(); break;
+      case '--dpr': opts.dpr = takeNumber(); break;
+      case '--config': opts.config = take(); break;
+      case '--budget': {
+        for (const part of take().split(',')) {
+          const at = part.indexOf('=');
+          if (at === -1) opts.defaultBudget = part.trim();
+          else opts.budgets[part.slice(0, at).trim()] = part.slice(at + 1).trim();
+        }
+        break;
+      }
+      default:
+        if (arg.startsWith('-')) fail(`unknown option "${arg}"`);
+        opts.paths.push(arg);
+    }
+  }
+  if (opts.paths.length === 0) opts.paths = ['.'];
+  return opts;
+}
+
+function collect(path, out) {
+  let st;
+  try {
+    st = statSync(path);
+  } catch (err) {
+    fail(`cannot access ${path}: ${err.code === 'ENOENT' ? 'no such file or directory' : err.message}`);
+  }
+  if (st.isDirectory()) {
+    for (const name of readdirSync(path).sort()) {
+      if (SKIP_DIRS.has(name)) continue;
+      collect(join(path, name), out);
+    }
+  } else if (st.isFile()) {
+    out.push({ path, size: st.size, explicit: false });
+  }
+}
+
+/** Read enough of the head for a header; retry larger for JPEGs with big EXIF blocks. */
+function readHead(path, size) {
+  const limit = Math.min(size, 1024 * 1024);
+  const buf = Buffer.alloc(limit);
+  const fd = openSync(path, 'r');
+  try {
+    readSync(fd, buf, 0, limit, 0);
+  } finally {
+    closeSync(fd);
+  }
+  return buf;
+}
+
+const opts = parseArgs(process.argv.slice(2));
+
+let config = {};
+if (opts.config) {
+  try {
+    config = JSON.parse(readFileSync(opts.config, 'utf8'));
+  } catch (err) {
+    fail(`cannot read config ${opts.config}: ${err.message}`);
+  }
+}
+const { config: _ignored, paths, json, quiet, ...flagOpts } = opts;
+const checkOpts = {
+  ...config,
+  ...Object.fromEntries(Object.entries(flagOpts).filter(([, v]) => v !== undefined)),
+  budgets: { ...(config.budgets ?? {}), ...opts.budgets },
+};
+// Validate sizes early so a typo is a usage error, not a stack trace.
+try {
+  for (const v of Object.values(checkOpts.budgets)) parseSize(v);
+  if (checkOpts.totalBudget !== undefined) parseSize(checkOpts.totalBudget);
+  if (checkOpts.defaultBudget !== undefined) parseSize(checkOpts.defaultBudget);
+} catch (err) {
+  fail(err.message);
+}
+
+const found = [];
+for (const p of paths) {
+  let st;
+  try { st = statSync(p); } catch { fail(`cannot access ${p}: no such file or directory`); }
+  if (st.isFile()) found.push({ path: p, size: st.size, explicit: true });
+  else collect(p, found);
+}
+const images = found.filter((f) => f.explicit || IMAGE_EXTS.has(extname(f.path).toLowerCase()));
+if (images.length === 0) fail(`no image files found under: ${paths.join(', ')}`);
+
+const files = images.map((f) => ({ path: f.path, size: f.size, buffer: readHead(f.path, f.size) }));
+const result = checkImages(files, checkOpts);
+
+if (json) {
+  console.log(JSON.stringify(result, null, 2));
+} else if (quiet && result.ok) {
+  const lines = formatReport(result).split('\n');
+  console.log(lines[lines.length - 2]);
+} else {
+  const color = process.stdout.isTTY && !process.env.NO_COLOR;
+  console.log(formatReport(result, { color }));
+}
+process.exit(exitCodeFor(result));

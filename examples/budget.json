@@ -1,0 +1,7 @@
+{
+  "budgets": { "jpeg": "180kb", "png": "250kb", "webp": "150kb", "svg": "30kb" },
+  "totalBudget": "1.2mb",
+  "maxWidth": 2560,
+  "displayWidth": 800,
+  "dpr": 2
+}
