@@ -272,6 +272,7 @@ function normalizeBudgets(budgets = {}) {
  * @param {number} [opts.dpr]        device pixel ratio to serve (default 2)
  * @param {number} [opts.oversizeRatio] warn when intrinsic > needed * ratio (default 1.5)
  * @param {boolean} [opts.strict]    warnings also make the result not-ok
+ * @param {boolean} [opts.aiAudit]   attach heuristic AI-metadata audit per file (never affects ok/budgets)
  */
 export function checkImages(files, opts = {}) {
   const budgets = { ...DEFAULT_BUDGETS, ...normalizeBudgets(opts.budgets) };
@@ -386,6 +387,9 @@ export function checkImages(files, opts = {}) {
       ...(meta.progressive !== undefined && format === 'jpeg' ? { progressive: meta.progressive } : {}),
       ...(meta.variant ? { variant: meta.variant } : {}),
       ...(meta.orientation ? { orientation: meta.orientation } : {}),
+      ...(opts.aiAudit && file.buffer
+        ? { aiAudit: auditAiImageMetadata(file.buffer, { width, height }) }
+        : {}),
     });
   }
 
@@ -437,6 +441,9 @@ export function formatReport(result, { color = false } = {}) {
     const pct = f.ratio === null ? '' : ` (${Math.round(f.ratio * 100)}% of budget)`;
     const icon = f.budget && f.size > f.budget ? paint(31, '✗') : paint(32, '✓');
     lines.push(`${icon} ${f.path}  ${f.format ?? 'unknown'}  ${dims}  ${formatBytes(f.size)}${pct}`);
+    if (f.aiAudit && f.aiAudit.signals.length > 0) {
+      lines.push(`  ai-audit (heuristic): ${f.aiAudit.verdict} — ${f.aiAudit.signals.map((s) => s.id).join(', ')}`);
+    }
   }
   for (const issue of result.issues) {
     const icon = issue.severity === 'error' ? paint(31, '✗') : paint(33, '⚠');
@@ -484,4 +491,100 @@ export function formatGitHubAnnotations(result) {
     ].join(',');
     return `::${level} ${props}::${escapeData(issue.message)}`;
   }).join('\n');
+}
+
+// ------------------------------------------------- AI-image metadata audit
+//
+// Heuristic, local-only scan of the bytes you already pass in: embedded
+// provenance / generator metadata (C2PA Content Credentials, XMP
+// digitalSourceType, PNG text chunks, EXIF/XMP software tags, known
+// generator parameter blocks) plus weak dimension hints.
+//
+// Honest limits: metadata is trivially stripped or forged, so a signal
+// is evidence to review — not proof an image is AI-generated — and the
+// absence of signals proves nothing at all. Nothing is decoded and no
+// network call is made; the scan is a bounded latin-1 text search over
+// at most the first 2 MiB.
+
+const AI_METADATA_SIGNALS = [
+  { id: 'c2pa', strength: 'strong', label: 'C2PA Content Credentials manifest',
+    pattern: /c2pa|contentcredentials|content_credentials/i },
+  { id: 'xmp-trained-algorithmic', strength: 'strong',
+    label: 'XMP digitalSourceType = trainedAlgorithmicMedia',
+    pattern: /trainedAlgorithmicMedia|compositeWithTrainedAlgorithmicMedia/i },
+  { id: 'xmp-digital-source', strength: 'medium',
+    label: 'XMP digitalSourceType declaration',
+    pattern: /digitalSourceType/i },
+  { id: 'stable-diffusion-params', strength: 'strong',
+    label: 'Stable Diffusion-style generation parameters block',
+    pattern: /Steps:\s*\d+,\s*Sampler:|Negative prompt:|CFG scale:/i },
+  { id: 'generator-name', strength: 'medium',
+    label: 'Known AI generator name in metadata',
+    pattern: /midjourney|dall[·.\- ]?e|stable diffusion|firefly|imagen|ideogram|leonardo\.ai|runway|flux\.1|comfyui|automatic1111/i },
+  { id: 'png-text-chunk', strength: 'weak',
+    label: 'PNG text chunk (tEXt/iTXt/zTXt) present',
+    pattern: /tEXt|iTXt|zTXt/ },
+  { id: 'xmp-packet', strength: 'weak', label: 'XMP packet present',
+    pattern: /<x:xmpmeta|http:\/\/ns\.adobe\.com\/xap\/1\.0\//i },
+  { id: 'exif-software', strength: 'weak',
+    label: 'Software/CreatorTool metadata tag',
+    pattern: /CreatorTool|Software\x00|tiff:Software/i },
+];
+
+// Canvas sizes several generators emit by default. Extremely weak on
+// their own (cameras and exports hit these too) — reported, never scored
+// as evidence by themselves.
+const AI_COMMON_DIMENSIONS = new Set([
+  '1024x1024', '1792x1024', '1024x1792', '1536x1024', '1024x1536',
+  '2048x2048', '768x768', '512x512',
+]);
+
+/**
+ * Audit image bytes for AI-generation metadata signals.
+ *
+ * @param {Uint8Array} buffer
+ * @param {{width?:number, height?:number}} [dims]  Falls back to the header.
+ * @returns {{verdict:'metadata-signals-found'|'weak-signals-only'|'no-metadata-signals',
+ *   signals:Array<{id:string,strength:string,label:string}>,
+ *   disclaimer:string}}
+ */
+export function auditAiImageMetadata(buffer, dims = {}) {
+  const b = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer ?? []);
+  const scanned = b.subarray(0, 2 * 1024 * 1024);
+  // latin-1 keeps byte offsets 1:1 and lets ASCII markers match anywhere.
+  let text = '';
+  for (let i = 0; i < scanned.length; i += 0x8000) {
+    text += String.fromCharCode(...scanned.subarray(i, i + 0x8000));
+  }
+  const signals = [];
+  for (const signal of AI_METADATA_SIGNALS) {
+    if (signal.pattern.test(text)) {
+      signals.push({ id: signal.id, strength: signal.strength, label: signal.label });
+    }
+  }
+  let { width, height } = dims;
+  if (!width || !height) {
+    try {
+      const header = parseImageHeader(b);
+      width = header?.width ?? width;
+      height = header?.height ?? height;
+    } catch { /* dimensions are a weak hint only */ }
+  }
+  if (width && height && AI_COMMON_DIMENSIONS.has(`${width}x${height}`)) {
+    signals.push({
+      id: 'common-generator-dimensions', strength: 'weak',
+      label: `Dimensions ${width}x${height} match a common generator canvas (also common for ordinary exports)`,
+    });
+  }
+  const hasStrongOrMedium = signals.some((s) => s.strength !== 'weak');
+  return {
+    verdict: hasStrongOrMedium
+      ? 'metadata-signals-found'
+      : signals.length > 0
+        ? 'weak-signals-only'
+        : 'no-metadata-signals',
+    signals,
+    disclaimer:
+      'Heuristic metadata scan only: signals can be stripped or forged, and no signal does not prove an image is human-made.',
+  };
 }

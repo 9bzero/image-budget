@@ -47,6 +47,21 @@ extension.
 | `empty-file` / `unrecognized-format` / `truncated` | error | Broken or mislabelled assets |
 | `svg-no-dimensions` | warning | SVG without width/height/viewBox (layout-shift risk) |
 
+### AI-image metadata audit (`--ai-audit`)
+
+`image-budget --ai-audit` (library: `auditAiImageMetadata(buffer)`, or
+`checkImages(files, { aiAudit: true })`) scans the bytes you already
+pass in for AI-generation metadata signals: C2PA Content Credentials,
+XMP `digitalSourceType` (`trainedAlgorithmicMedia`), Stable
+Diffusion-style parameter blocks, known generator names, PNG text
+chunks, XMP/EXIF software tags, and common generator canvas sizes.
+Each file gets `aiAudit: { verdict, signals, disclaimer }`; it never
+affects budgets or the exit code.
+
+This is a heuristic metadata scan, **not proof**: metadata is trivially
+stripped or forged, so signals are evidence to review and their absence
+proves nothing about how an image was made.
+
 Default budgets: jpeg/webp/heic 200 KiB · png/bmp 300 KiB · avif
 150 KiB · gif 500 KiB · svg 50 KiB.
 

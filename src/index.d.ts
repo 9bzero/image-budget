@@ -40,6 +40,7 @@ export interface ImageFileResult {
   progressive?: boolean;
   variant?: string;
   orientation?: number;
+  aiAudit?: AiAuditResult;
 }
 
 export interface CheckOptions {
@@ -54,6 +55,15 @@ export interface CheckOptions {
   dpr?: number;
   oversizeRatio?: number;
   strict?: boolean;
+  /** Attach heuristic AI-metadata audit per file; never affects ok. */
+  aiAudit?: boolean;
+}
+
+export interface AiAuditSignal { id: string; strength: 'strong' | 'medium' | 'weak'; label: string }
+export interface AiAuditResult {
+  verdict: 'metadata-signals-found' | 'weak-signals-only' | 'no-metadata-signals';
+  signals: AiAuditSignal[];
+  disclaimer: string;
 }
 
 export interface CheckResult {
@@ -83,3 +93,9 @@ export declare function exitCodeFor(result: CheckResult): 0 | 1;
 export declare function formatReport(result: CheckResult, opts?: { color?: boolean }): string;
 /** Issues as GitHub Actions `::error`/`::warning` workflow commands ('' when clean). */
 export declare function formatGitHubAnnotations(result: CheckResult): string;
+
+/** Heuristic AI-generation metadata scan (C2PA/XMP/PNG text/dimensions). Not proof either way. */
+export declare function auditAiImageMetadata(
+  buffer: Uint8Array,
+  dims?: { width?: number; height?: number },
+): AiAuditResult;

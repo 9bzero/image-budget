@@ -27,6 +27,7 @@ Options:
                          (GitHub Actions ::error/::warning annotations)
   --json                 print the full result as JSON (same as --format json)
   --strict               warnings also fail (exit 1)
+  --ai-audit             heuristic AI-generation metadata scan (C2PA/XMP/PNG text; not proof)
   --quiet                print only the summary line on success
   -h, --help             show this help
   -v, --version          show version
@@ -73,6 +74,7 @@ function parseArgs(argv) {
       case '--json': opts.json = true; break;
       case '--format': opts.format = take(); break;
       case '--strict': opts.strict = true; break;
+      case '--ai-audit': opts.aiAudit = true; break;
       case '--quiet': opts.quiet = true; break;
       case '--total': opts.totalBudget = take(); break;
       case '--max-width': opts.maxWidth = takeNumber(); break;

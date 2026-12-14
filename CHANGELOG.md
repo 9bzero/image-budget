@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- AI-image metadata audit (`--ai-audit`, `auditAiImageMetadata()`,
+  `checkImages({ aiAudit: true })`): heuristic local scan for C2PA
+  Content Credentials, XMP digitalSourceType, generator parameter
+  blocks/names, PNG text chunks and common generator dimensions.
+  Signals are evidence to review, never proof; budgets and exit codes
+  are unaffected.
+
 ## 0.2.0
 
 - `--format github` prints each violation as a GitHub Actions
