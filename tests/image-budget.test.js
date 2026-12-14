@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   parseImageHeader, parseSize, formatBytes, formatFromPath,
-  checkImages, formatReport, exitCodeFor, DEFAULT_BUDGETS,
+  checkImages, formatReport, formatGitHubAnnotations, exitCodeFor, DEFAULT_BUDGETS,
 } from '../src/index.js';
 import * as fx from './fixtures.js';
 
@@ -229,4 +229,44 @@ test('result is JSON-serialisable', () => {
   const r = checkImages([{ path: 'a.gif', buffer: fx.gif(10, 10, { animated: true }) }]);
   const parsed = JSON.parse(JSON.stringify(r));
   assert.equal(parsed.files[0].animated, true);
+});
+
+// ---------- GitHub Actions annotations ----------
+
+test('formatGitHubAnnotations: error/warning levels, file and title properties', () => {
+  const r = checkImages([
+    { path: 'assets/hero.jpg', buffer: fx.pad(fx.jpeg(10, 10), 300_000) },
+    { path: 'assets/logo.png', buffer: fx.pad(fx.png(10, 10), 260_000) },
+  ], { totalBudget: '500kb' });
+  const lines = formatGitHubAnnotations(r).split('\n');
+  assert.equal(lines.length, r.issues.length);
+  assert.match(lines[0], /^::error file=assets\/hero\.jpg,title=over-budget::assets\/hero\.jpg is /);
+  assert.ok(lines.some((l) => l.startsWith('::warning file=assets/logo.png,title=near-budget::')), lines.join('\n'));
+  // Total-weight issues have no file: the file property is omitted.
+  assert.ok(lines.some((l) => l.startsWith('::error title=total-over-budget::Total image weight')), lines.join('\n'));
+});
+
+test('formatGitHubAnnotations escapes workflow-command special characters', () => {
+  const r = {
+    issues: [{
+      severity: 'error', code: 'over-budget',
+      path: 'img/100%,done:final.jpg',
+      message: 'img/100%,done:final.jpg is 50% over\r\nsecond line',
+    }, {
+      severity: 'warning', code: 'near-budget',
+      path: 'a,b:c%.png', message: 'plain: message, with % sign',
+    }],
+  };
+  const [a, b] = formatGitHubAnnotations(r).split('\n');
+  // Property values: % : , CR LF are encoded; the delimiters stay literal.
+  assert.equal(a, '::error file=img/100%25%2Cdone%3Afinal.jpg,title=over-budget::'
+    + 'img/100%25,done:final.jpg is 50%25 over%0D%0Asecond line');
+  // Message data: only % CR LF are encoded, ":" and "," stay readable.
+  assert.equal(b, '::warning file=a%2Cb%3Ac%25.png,title=near-budget::plain: message, with %25 sign');
+});
+
+test('formatGitHubAnnotations is empty for a clean result', () => {
+  const r = checkImages([{ path: 'a.png', buffer: fx.pad(fx.png(10, 10), 1_000) }]);
+  assert.equal(r.issues.length, 0);
+  assert.equal(formatGitHubAnnotations(r), '');
 });

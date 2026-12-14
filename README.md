@@ -1,5 +1,7 @@
 # image-budget
 
+[![CI](https://github.com/9bzero/image-budget/actions/workflows/ci.yml/badge.svg)](https://github.com/9bzero/image-budget/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/9bzero/image-budget)](https://github.com/9bzero/image-budget/releases) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 Enforce size and dimension budgets on your web images — in CI, before a
 4 MB hero photo ships.
 
@@ -63,7 +65,8 @@ image-budget [paths...] [options]     (default path: current directory)
   --display-height <px>  CSS height images are shown at
   --dpr <n>              device pixel ratio to serve (default: 2)
   --config <path>        JSON config file (flags override it)
-  --json                 print the full result as JSON
+  --format <fmt>         output format: text (default), json, or github
+  --json                 print the full result as JSON (same as --format json)
   --strict               warnings also fail
   --quiet                print only the summary line on success
 ```
@@ -72,6 +75,29 @@ Sizes accept `kb`/`mb` (decimal, ×1000) and `kib`/`mib` (binary, ×1024).
 
 Exit codes: **0** within budget · **1** over budget / issues ·
 **2** usage or IO error.
+
+### GitHub Actions
+
+With `--format github`, each violation is printed as a workflow-command
+annotation (`::error` for errors, `::warning` for warnings), so it is
+attached to the image file in the Actions log and on pull requests
+instead of scrolling by as plain text. Special characters in paths and
+messages are escaped per the workflow-command spec. Exit codes are
+unchanged, and a clean run prints nothing.
+
+```yaml
+- uses: actions/checkout@v4
+- uses: actions/setup-node@v4
+  with:
+    node-version: 20
+- run: npx image-budget public/images --format github --total 1.2mb
+```
+
+```text
+::error file=public/images/hero.jpg,title=over-budget::public/images/hero.jpg is 412 KB, over the jpeg budget of 205 KB by 207 KB. Compress or resize it.
+::warning file=public/images/logo.png,title=near-budget::public/images/logo.png is 170 KB, 83% of the png budget (205 KB).
+::error title=total-over-budget::Total image weight is 582 KB, over the 500 KB budget by 82 KB.
+```
 
 Config file example ([`examples/budget.json`](examples/budget.json)):
 
@@ -106,8 +132,8 @@ if (!result.ok) console.error(result.issues);
 console.log(result.summary); // counts, totalSize, byFormat, largest, …
 ```
 
-`parseSize`, `formatBytes`, `formatFromPath`, `formatReport` and
-`exitCodeFor` are also exported, with TypeScript declarations included.
+`parseSize`, `formatBytes`, `formatFromPath`, `formatReport`,
+`formatGitHubAnnotations` and `exitCodeFor` are also exported, with TypeScript declarations included.
 
 ## Notes & limits
 

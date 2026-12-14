@@ -1,7 +1,7 @@
 {
   "name": "image-budget",
-  "version": "0.1.0",
-  "description": "Zero-dependency CLI that enforces web image budgets: per-format file-size limits, dimensions parsed from PNG/JPEG/WebP/GIF/SVG/AVIF headers, oversized-for-display warnings, and total page-weight reports.",
+  "version": "0.2.0",
+  "description": "Zero-dependency CLI that enforces web image budgets: per-format file-size limits, dimensions parsed from PNG/JPEG/WebP/GIF/SVG/AVIF headers, oversized-for-display warnings, total page-weight reports, and GitHub Actions annotation output.",
   "type": "module",
   "main": "./src/index.js",
   "types": "./src/index.d.ts",

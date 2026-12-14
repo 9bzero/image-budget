@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { readFileSync, readdirSync, statSync, openSync, readSync, closeSync } from 'node:fs';
 import { join, extname } from 'node:path';
-import { checkImages, formatReport, exitCodeFor, parseSize } from './index.js';
+import { checkImages, formatReport, formatGitHubAnnotations, exitCodeFor, parseSize } from './index.js';
 
 const HELP = `image-budget — size and dimension budgets for web images
 
@@ -23,7 +23,9 @@ Options:
   --display-height <px>  CSS height images are shown at
   --dpr <n>              device pixel ratio to serve (default: 2)
   --config <path>        JSON config: {budgets,totalBudget,maxWidth,displayWidth,dpr,...}
-  --json                 print the full result as JSON
+  --format <fmt>         output format: text (default), json, or github
+                         (GitHub Actions ::error/::warning annotations)
+  --json                 print the full result as JSON (same as --format json)
   --strict               warnings also fail (exit 1)
   --quiet                print only the summary line on success
   -h, --help             show this help
@@ -44,7 +46,7 @@ function fail(message) {
 }
 
 function parseArgs(argv) {
-  const opts = { paths: [], budgets: {}, json: false, strict: false, quiet: false };
+  const opts = { paths: [], budgets: {}, json: false, format: undefined, strict: false, quiet: false };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     const eq = arg.indexOf('=');
@@ -69,6 +71,7 @@ function parseArgs(argv) {
         break;
       }
       case '--json': opts.json = true; break;
+      case '--format': opts.format = take(); break;
       case '--strict': opts.strict = true; break;
       case '--quiet': opts.quiet = true; break;
       case '--total': opts.totalBudget = take(); break;
@@ -135,11 +138,17 @@ if (opts.config) {
     fail(`cannot read config ${opts.config}: ${err.message}`);
   }
 }
-const { config: _ignored, paths, json, quiet, ...flagOpts } = opts;
+const { config: _ignored, paths, json, quiet, format: formatFlag, ...flagOpts } = opts;
+const format = formatFlag ?? config.format ?? (json ? 'json' : 'text');
+if (!['text', 'json', 'github'].includes(format)) {
+  fail(`unknown --format "${format}" (expected text, json or github)`);
+}
+if (json && format !== 'json') fail('--json cannot be combined with --format ' + format);
+const { format: _configFormat, ...configOpts } = config;
 const checkOpts = {
-  ...config,
+  ...configOpts,
   ...Object.fromEntries(Object.entries(flagOpts).filter(([, v]) => v !== undefined)),
-  budgets: { ...(config.budgets ?? {}), ...opts.budgets },
+  budgets: { ...(configOpts.budgets ?? {}), ...opts.budgets },
 };
 // Validate sizes early so a typo is a usage error, not a stack trace.
 try {
@@ -163,8 +172,11 @@ if (images.length === 0) fail(`no image files found under: ${paths.join(', ')}`)
 const files = images.map((f) => ({ path: f.path, size: f.size, buffer: readHead(f.path, f.size) }));
 const result = checkImages(files, checkOpts);
 
-if (json) {
+if (format === 'json') {
   console.log(JSON.stringify(result, null, 2));
+} else if (format === 'github') {
+  const annotations = formatGitHubAnnotations(result);
+  if (annotations) console.log(annotations);
 } else if (quiet && result.ok) {
   const lines = formatReport(result).split('\n');
   console.log(lines[lines.length - 2]);

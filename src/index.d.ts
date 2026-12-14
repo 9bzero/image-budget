@@ -81,3 +81,5 @@ export declare function parseImageHeader(input: Uint8Array): ImageHeader | null;
 export declare function checkImages(files: ImageFileInput[], opts?: CheckOptions): CheckResult;
 export declare function exitCodeFor(result: CheckResult): 0 | 1;
 export declare function formatReport(result: CheckResult, opts?: { color?: boolean }): string;
+/** Issues as GitHub Actions `::error`/`::warning` workflow commands ('' when clean). */
+export declare function formatGitHubAnnotations(result: CheckResult): string;

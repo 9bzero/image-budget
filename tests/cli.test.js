@@ -90,3 +90,43 @@ test('--help, --version and --quiet', () => {
   assert.match(quiet.stdout, /^Total:/);
   assert.equal(quiet.stdout.trim().split('\n').length, 1);
 });
+
+test('--format github prints annotations and keeps exit codes', () => {
+  const dir = setup();
+  // Clean run: no annotations, exit 0.
+  const clean = run(dir, ['assets', '--format', 'github']);
+  assert.equal(clean.status, 0, clean.stdout + clean.stderr);
+  assert.equal(clean.stdout, '');
+  // Over budget: ::error annotation on the file, exit 1.
+  const over = run(dir, ['assets', '--format', 'github', '--budget', 'jpg=50kb']);
+  assert.equal(over.status, 1);
+  assert.match(over.stdout, /^::error file=assets\/hero\.jpg,title=over-budget::assets\/hero\.jpg is /m);
+  assert.ok(!over.stdout.includes('Total:'), 'annotations only, no text report');
+  // Warning only (near budget): ::warning, exit 0 unless --strict.
+  const warn = run(dir, ['assets/hero.jpg', '--format=github', '--budget', 'jpg=110kb']);
+  assert.equal(warn.status, 0, warn.stdout);
+  assert.match(warn.stdout, /^::warning file=assets\/hero\.jpg,title=near-budget::/m);
+  assert.equal(run(dir, ['assets/hero.jpg', '--format', 'github', '--budget', 'jpg=110kb', '--strict']).status, 1);
+  // Default text format and --json are unchanged.
+  assert.match(run(dir, ['assets']).stdout, /Total: 2 image\(s\)/);
+  assert.equal(JSON.parse(run(dir, ['assets', '--format', 'json']).stdout).summary.count, 2);
+});
+
+test('--format github escapes special characters in paths', () => {
+  const dir = setup();
+  writeFileSync(join(dir, 'assets', '100%,done:final.jpg'), fx.pad(fx.jpeg(10, 10), 300_000));
+  const r = run(dir, ['assets/100%,done:final.jpg', '--format', 'github']);
+  assert.equal(r.status, 1);
+  assert.ok(r.stdout.startsWith(
+    '::error file=assets/100%25%2Cdone%3Afinal.jpg,title=over-budget::assets/100%25,done:final.jpg is ',
+  ), r.stdout);
+});
+
+test('--format rejects unknown values and --json conflicts with exit 2', () => {
+  const dir = setup();
+  assert.equal(run(dir, ['assets', '--format', 'gitlab']).status, 2);
+  assert.equal(run(dir, ['assets', '--format']).status, 2);
+  assert.equal(run(dir, ['assets', '--json', '--format', 'github']).status, 2);
+  assert.equal(run(dir, ['assets', '--json', '--format', 'json']).status, 0);
+  assert.match(run(dir, ['--help']).stdout, /--format <fmt>/);
+});

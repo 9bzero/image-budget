@@ -451,3 +451,37 @@ export function formatReport(result, { color = false } = {}) {
   lines.push(`${s.errors} error(s), ${s.warnings} warning(s).`);
   return lines.join('\n');
 }
+
+// ------------------------------------------------------- GitHub Actions
+
+// Workflow-command escaping (docs.github.com/actions/using-workflows/
+// workflow-commands): in message data, % CR LF must be percent-encoded;
+// in property values, ":" and "," are encoded too, since they delimit
+// the property list. "%" goes first so escapes are not double-encoded.
+const escapeData = (s) => String(s)
+  .replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
+const escapeProperty = (s) => escapeData(s)
+  .replace(/:/g, '%3A').replace(/,/g, '%2C');
+
+/**
+ * Render issues as GitHub Actions workflow commands, one per line:
+ *
+ *   ::error file=assets/hero.jpg,title=over-budget::assets/hero.jpg is …
+ *   ::warning file=assets/logo.png,title=near-budget::…
+ *
+ * Errors become `::error`, warnings `::warning`, so violations annotate
+ * the image file in the Actions log and on pull requests. Issues with no
+ * file (e.g. total page weight) omit the `file=` property. A clean
+ * result renders as an empty string. Exit codes are unaffected — pair
+ * with exitCodeFor() as usual.
+ */
+export function formatGitHubAnnotations(result) {
+  return result.issues.map((issue) => {
+    const level = issue.severity === 'error' ? 'error' : 'warning';
+    const props = [
+      ...(issue.path ? [`file=${escapeProperty(issue.path)}`] : []),
+      `title=${escapeProperty(issue.code)}`,
+    ].join(',');
+    return `::${level} ${props}::${escapeData(issue.message)}`;
+  }).join('\n');
+}

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.0
+
+- `--format github` prints each violation as a GitHub Actions
+  workflow-command annotation (`::error file=<path>,title=<rule>::…`,
+  `::warning` for warnings), with spec-compliant escaping of `%`, CR/LF
+  in messages and additionally `:` and `,` in property values, so
+  violations annotate the image files in Actions logs and pull
+  requests. `--format text` (default) and `--format json` / `--json`
+  are unchanged, as are the exit codes; a clean github-format run
+  prints nothing. Also available in the library as
+  `formatGitHubAnnotations(result)`.
+
 ## 0.1.0
 
 - Initial release.
