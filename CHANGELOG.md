@@ -32,3 +32,9 @@
   DPR, extension-mismatch, empty/truncated/unrecognized detection.
 - Recursive directory scanning, JSON config file, `--json`, `--strict`,
   `--quiet`. Exit codes 0/1/2.
+
+## [Unreleased]
+
+### Added
+
+- Community and package metadata: contribution and security guides, issue and pull-request templates, README badges, related-tool links, and npm-ready repository metadata.
