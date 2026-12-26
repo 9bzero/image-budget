@@ -57,6 +57,14 @@ export interface CheckOptions {
   strict?: boolean;
   /** Attach heuristic AI-metadata audit per file; never affects ok. */
   aiAudit?: boolean;
+  /** Maximum number of images; exceeding it is an error. */
+  maxCount?: number;
+  /** Previous checkImages() result to regression-check against. */
+  baseline?: { files: { path: string; size: number }[]; summary?: { totalSize: number } };
+  /** Allowed growth vs baseline, as a ratio (default 0.1 = 10%). */
+  maxGrowthRatio?: number;
+  /** Ignore growth below this many bytes (default 1024). */
+  minGrowthBytes?: number;
 }
 
 export interface AiAuditSignal { id: string; strength: 'strong' | 'medium' | 'weak'; label: string }
@@ -77,6 +85,7 @@ export interface CheckResult {
     totalBudget: number | null;
     byFormat: Record<string, { count: number; size: number }>;
     largest: { path: string; size: number } | null;
+    baseline?: BaselineSummary;
     errors: number;
     warnings: number;
   };
@@ -99,3 +108,18 @@ export declare function auditAiImageMetadata(
   buffer: Uint8Array,
   dims?: { width?: number; height?: number },
 ): AiAuditResult;
+
+export interface BaselineSummary {
+  compared: number;
+  grown: number;
+  newImages: number;
+  removedImages: number;
+  totalDelta: number;
+  totalDeltaRatio: number | null;
+}
+/** Regression-compare a result against a previous one (path-matched). */
+export declare function compareBaseline(
+  current: { files: { path: string; size: number }[]; summary?: { totalSize: number } },
+  baseline: { files: { path: string; size: number }[]; summary?: { totalSize: number } },
+  opts?: { maxGrowthRatio?: number; minGrowthBytes?: number },
+): { issues: ImageIssue[]; summary: BaselineSummary };

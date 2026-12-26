@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { readFileSync, readdirSync, statSync, openSync, readSync, closeSync } from 'node:fs';
+import { readFileSync, writeFileSync, readdirSync, statSync, openSync, readSync, closeSync } from 'node:fs';
 import { join, extname } from 'node:path';
 import { checkImages, formatReport, formatGitHubAnnotations, exitCodeFor, parseSize } from './index.js';
 
@@ -28,6 +28,11 @@ Options:
   --json                 print the full result as JSON (same as --format json)
   --strict               warnings also fail (exit 1)
   --ai-audit             heuristic AI-generation metadata scan (C2PA/XMP/PNG text; not proof)
+  --max-count <n>        maximum number of images
+  --baseline <path>      previous --format json report to regression-check
+                         against (grown/new images, total growth)
+  --max-growth <pct>     allowed growth vs baseline, e.g. 10 or 10% (default 10)
+  --write-baseline <p>   write this run's JSON report to <p> as a baseline
   --quiet                print only the summary line on success
   -h, --help             show this help
   -v, --version          show version
@@ -75,6 +80,16 @@ function parseArgs(argv) {
       case '--format': opts.format = take(); break;
       case '--strict': opts.strict = true; break;
       case '--ai-audit': opts.aiAudit = true; break;
+      case '--max-count': opts.maxCount = takeNumber(); break;
+      case '--baseline': opts.baselinePath = take(); break;
+      case '--write-baseline': opts.writeBaseline = take(); break;
+      case '--max-growth': {
+        const raw = take().replace(/%$/, '');
+        const pct = Number(raw);
+        if (!Number.isFinite(pct) || pct < 0) fail(`--max-growth expects a percentage, got "${raw}"`);
+        opts.maxGrowthRatio = pct / 100;
+        break;
+      }
       case '--quiet': opts.quiet = true; break;
       case '--total': opts.totalBudget = take(); break;
       case '--max-width': opts.maxWidth = takeNumber(); break;
@@ -140,7 +155,8 @@ if (opts.config) {
     fail(`cannot read config ${opts.config}: ${err.message}`);
   }
 }
-const { config: _ignored, paths, json, quiet, format: formatFlag, ...flagOpts } = opts;
+const { config: _ignored, paths, json, quiet, format: formatFlag,
+  baselinePath, writeBaseline, ...flagOpts } = opts;
 const format = formatFlag ?? config.format ?? (json ? 'json' : 'text');
 if (!['text', 'json', 'github'].includes(format)) {
   fail(`unknown --format "${format}" (expected text, json or github)`);
@@ -172,7 +188,32 @@ const images = found.filter((f) => f.explicit || IMAGE_EXTS.has(extname(f.path).
 if (images.length === 0) fail(`no image files found under: ${paths.join(', ')}`);
 
 const files = images.map((f) => ({ path: f.path, size: f.size, buffer: readHead(f.path, f.size) }));
+if (baselinePath) {
+  try {
+    checkOpts.baseline = JSON.parse(readFileSync(baselinePath, 'utf8'));
+  } catch (err) {
+    fail(`cannot read baseline ${baselinePath}: ${err.message}`);
+  }
+  if (!Array.isArray(checkOpts.baseline?.files)) {
+    fail(`baseline ${baselinePath} is not an image-budget JSON report (no files array)`);
+  }
+}
 const result = checkImages(files, checkOpts);
+if (writeBaseline) {
+  // Store the report without baseline-comparison issues, so the next
+  // run compares against sizes, not against its own warnings.
+  const { baseline: _b, ...summary } = result.summary;
+  const stored = {
+    ...result,
+    issues: result.issues.filter((i) => !i.code.includes('baseline') && i.code !== 'new-image'),
+    summary,
+  };
+  try {
+    writeFileSync(writeBaseline, JSON.stringify(stored, null, 2) + '\n');
+  } catch (err) {
+    fail(`cannot write baseline ${writeBaseline}: ${err.message}`);
+  }
+}
 
 if (format === 'json') {
   console.log(JSON.stringify(result, null, 2));

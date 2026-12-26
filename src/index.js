@@ -273,6 +273,11 @@ function normalizeBudgets(budgets = {}) {
  * @param {number} [opts.oversizeRatio] warn when intrinsic > needed * ratio (default 1.5)
  * @param {boolean} [opts.strict]    warnings also make the result not-ok
  * @param {boolean} [opts.aiAudit]   attach heuristic AI-metadata audit per file (never affects ok/budgets)
+ * @param {number} [opts.maxCount]   maximum number of images (error when exceeded)
+ * @param {object} [opts.baseline]   previous checkImages() result (or {files:[{path,size}]})
+ *                                   to regression-check against
+ * @param {number} [opts.maxGrowthRatio] allowed per-file/total growth vs baseline (default 0.1 = 10%)
+ * @param {number} [opts.minGrowthBytes] ignore growth below this many bytes (default 1024)
  */
 export function checkImages(files, opts = {}) {
   const budgets = { ...DEFAULT_BUDGETS, ...normalizeBudgets(opts.budgets) };
@@ -393,6 +398,21 @@ export function checkImages(files, opts = {}) {
     });
   }
 
+  if (opts.maxCount !== undefined && opts.maxCount !== null && results.length > opts.maxCount) {
+    issues.push({
+      severity: 'error', code: 'too-many-images',
+      message: `${results.length} images, over the count budget of ${opts.maxCount}. Each image is a request and decode cost, even a small one — sprite, lazy-load, or drop some.`,
+    });
+  }
+
+  let baselineSummary = null;
+  if (opts.baseline) {
+    const comparison = compareBaseline(
+      { files: results, summary: { totalSize } }, opts.baseline, opts);
+    issues.push(...comparison.issues);
+    baselineSummary = comparison.summary;
+  }
+
   if (totalBudget !== null) {
     if (totalSize > totalBudget) {
       issues.push({
@@ -421,6 +441,7 @@ export function checkImages(files, opts = {}) {
       totalBudget,
       byFormat,
       largest: largest ? { path: largest.path, size: largest.size } : null,
+      ...(baselineSummary ? { baseline: baselineSummary } : {}),
       errors,
       warnings,
     },
@@ -586,5 +607,77 @@ export function auditAiImageMetadata(buffer, dims = {}) {
     signals,
     disclaimer:
       'Heuristic metadata scan only: signals can be stripped or forged, and no signal does not prove an image is human-made.',
+  };
+}
+
+
+// --------------------------------------------------- baseline regression
+//
+// Budgets answer "is this image too big?"; a baseline answers "did
+// this pull request make images heavier than last time?" — the
+// Lighthouse-CI-style regression gate, without a browser. The baseline
+// is a previous `--format json` report (or any {files:[{path,size}]}
+// object). Paths are matched exactly, so run both sides from the same
+// directory. A renamed file reads as one removal plus one new image.
+
+/**
+ * Compare a current result against a baseline result.
+ * @returns {{issues: object[], summary: {compared:number, grown:number,
+ *   newImages:number, removedImages:number, totalDelta:number,
+ *   totalDeltaRatio:number|null}}}
+ */
+export function compareBaseline(current, baseline, opts = {}) {
+  const maxGrowthRatio = opts.maxGrowthRatio ?? 0.1;
+  const minGrowthBytes = opts.minGrowthBytes ?? 1024;
+  const baseFiles = new Map((baseline?.files ?? []).map((f) => [f.path, f.size ?? 0]));
+  const currentFiles = current?.files ?? [];
+  const issues = [];
+  let compared = 0;
+  let grown = 0;
+  let newImages = 0;
+
+  for (const file of currentFiles) {
+    if (!baseFiles.has(file.path)) {
+      newImages++;
+      issues.push({
+        severity: 'warning', code: 'new-image', path: file.path,
+        message: `${file.path} is new since the baseline (${formatBytes(file.size)}). New images are fine when intended — this is here so they are never accidental.`,
+      });
+      continue;
+    }
+    compared++;
+    const before = baseFiles.get(file.path);
+    const delta = file.size - before;
+    if (delta > minGrowthBytes && (before === 0 || delta / before > maxGrowthRatio)) {
+      grown++;
+      const pct = before === 0 ? 'from 0 bytes' : `+${Math.round(delta / before * 100)}%`;
+      issues.push({
+        severity: 'error', code: 'grew-since-baseline', path: file.path,
+        message: `${file.path} grew from ${formatBytes(before)} to ${formatBytes(file.size)} (${pct}, allowance ${Math.round(maxGrowthRatio * 100)}%). Recompress/resize it, or refresh the baseline if the growth is intended.`,
+      });
+    }
+  }
+
+  const currentPaths = new Set(currentFiles.map((f) => f.path));
+  const removedImages = [...baseFiles.keys()].filter((p) => !currentPaths.has(p)).length;
+  const baseTotal = baseline?.summary?.totalSize
+    ?? [...baseFiles.values()].reduce((a, b) => a + b, 0);
+  const currentTotal = current?.summary?.totalSize
+    ?? currentFiles.reduce((a, f) => a + (f.size ?? 0), 0);
+  const totalDelta = currentTotal - baseTotal;
+  if (totalDelta > minGrowthBytes && baseTotal > 0 && totalDelta / baseTotal > maxGrowthRatio) {
+    issues.push({
+      severity: 'error', code: 'total-grew-since-baseline',
+      message: `Total image weight grew from ${formatBytes(baseTotal)} to ${formatBytes(currentTotal)} (+${Math.round(totalDelta / baseTotal * 100)}%, allowance ${Math.round(maxGrowthRatio * 100)}%).`,
+    });
+  }
+
+  return {
+    issues,
+    summary: {
+      compared, grown, newImages, removedImages, totalDelta,
+      totalDeltaRatio: baseTotal > 0
+        ? Math.round(totalDelta / baseTotal * 1000) / 1000 : null,
+    },
   };
 }

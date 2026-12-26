@@ -1,20 +1,57 @@
-# image-budget
+# Are your web images within budget?
 
-[![CI](https://github.com/9bzero/image-budget/actions/workflows/ci.yml/badge.svg)](https://github.com/9bzero/image-budget/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/9bzero/image-budget)](https://github.com/9bzero/image-budget/releases) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![CI](https://github.com/9bzero/image-budget/actions/workflows/ci.yml/badge.svg)](https://github.com/9bzero/image-budget/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/9bzero/image-budget)](https://github.com/9bzero/image-budget/releases) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Node >=18](https://img.shields.io/badge/node-%3E%3D18-brightgreen.svg)](package.json)
 
-Enforce size and dimension budgets on your web images — in CI, before a
-4 MB hero photo ships.
+**Enforce size, count and dimension budgets on your web images — in
+CI, before a 4 MB hero photo ships, and before this pull request
+quietly makes last month's images heavier.**
 
-Zero dependencies, Node ≥ 18. Dimensions are read by parsing image
-**headers** directly (PNG, JPEG, WebP, GIF, SVG, AVIF/HEIC, BMP), so
-nothing is decoded and scanning a large asset folder is fast. JPEG EXIF
-orientation is honoured, so phone photos are judged by their displayed
-dimensions, not their stored ones.
+- **Header-only, so fast:** dimensions are parsed from PNG, JPEG,
+  WebP, GIF, SVG, AVIF/HEIC and BMP headers directly. Nothing is
+  decoded; JPEG EXIF orientation is honoured, so phone photos are
+  judged by displayed dimensions.
+- **Budgets that match how pages fail:** per-format size, total page
+  weight, image count, dimension caps, and oversized/undersized-for-
+  display checks against CSS size × DPR.
+- **Baseline regression gate:** commit a JSON report once, then fail
+  CI when an image grows more than your allowance — no browser, no
+  Lighthouse run.
+- **Local-first:** zero dependencies, Node ≥ 18, GitHub Actions
+  annotations that attach violations to the image file in the PR.
+
+## 10-second demo
+
+```bash
+git clone https://github.com/9bzero/image-budget.git
+cd image-budget
+node src/cli.js path/to/assets --display-width 800 --total 500kb --max-count 20
+node --test        # 47 tests
+npm run benchmark  # labeled corpus, see below
+```
+
+Not published to npm yet, so clone-and-run is the supported install
+path; do not assume an `npx image-budget` package is this project.
+
+## Evidence, not adjectives
+
+| Check | Published result |
+| --- | ---: |
+| Benchmark cases | 83 labeled header/budget cases |
+| Exact matches | 83 / 83 |
+| Issue-code precision / recall | 1.00 / 1.00 |
+| Tests | 47 passing |
+| Runtime dependencies | 0 |
+
+Reproduce it: `npm run benchmark`. Fixtures are generated header
+buffers in [`benchmark/`](benchmark/) — regression evidence, not a
+claim about every file in the wild. How this relates to Lighthouse
+CI and bundle-size tools, including where they are stronger:
+[`docs/COMPARISON.md`](docs/COMPARISON.md).
 
 ## Quick start
 
 ```bash
-npx image-budget assets --display-width 800 --total 500kb
+image-budget assets --display-width 800 --total 500kb --max-count 20
 ```
 
 ```text
@@ -46,6 +83,29 @@ extension.
 | `extension-mismatch` | warning | Named `.png` but contains JPEG data (wrong `Content-Type` risk) |
 | `empty-file` / `unrecognized-format` / `truncated` | error | Broken or mislabelled assets |
 | `svg-no-dimensions` | warning | SVG without width/height/viewBox (layout-shift risk) |
+| `too-many-images` | error | More images than `--max-count` |
+| `grew-since-baseline` / `total-grew-since-baseline` | error | Image (or total) grew past `--max-growth` vs the baseline report |
+| `new-image` | warning | Image not present in the baseline (intended, or accidental?) |
+
+### Baseline regression (`--baseline`)
+
+Budgets catch images that are too big in absolute terms; a baseline
+catches the pull request that makes them heavier than they were.
+Write one once, commit it, then compare in CI:
+
+```bash
+image-budget public/images --write-baseline image-baseline.json
+# later, in CI:
+image-budget public/images --baseline image-baseline.json --max-growth 10%
+```
+
+Growth over the allowance (default 10%, ignoring changes under 1 KiB)
+fails with `grew-since-baseline`; brand-new images warn as
+`new-image` so they are a decision, not an accident. Paths are
+matched exactly, so run both sides from the same directory — a
+renamed file reads as one removal plus one new image. In the
+library: `checkImages(files, { baseline, maxGrowthRatio })` or
+`compareBaseline(current, baseline)` standalone.
 
 ### AI-image metadata audit (`--ai-audit`)
 
@@ -82,6 +142,10 @@ image-budget [paths...] [options]     (default path: current directory)
   --config <path>        JSON config file (flags override it)
   --format <fmt>         output format: text (default), json, or github
   --json                 print the full result as JSON (same as --format json)
+  --max-count <n>        maximum number of images
+  --baseline <path>      previous JSON report to regression-check against
+  --max-growth <pct>     allowed growth vs baseline (default 10%)
+  --write-baseline <p>   write this run's JSON report as a baseline
   --strict               warnings also fail
   --quiet                print only the summary line on success
 ```
@@ -105,7 +169,7 @@ unchanged, and a clean run prints nothing.
 - uses: actions/setup-node@v4
   with:
     node-version: 20
-- run: npx image-budget public/images --format github --total 1.2mb
+- run: node image-budget/src/cli.js public/images --format github --total 1.2mb --baseline image-baseline.json
 ```
 
 ```text
@@ -127,7 +191,7 @@ Config file example ([`examples/budget.json`](examples/budget.json)):
 ```
 
 ```bash
-npx image-budget public/images --config budget.json
+image-budget public/images --config budget.json
 ```
 
 ## Library
@@ -150,7 +214,28 @@ console.log(result.summary); // counts, totalSize, byFormat, largest, …
 `parseSize`, `formatBytes`, `formatFromPath`, `formatReport`,
 `formatGitHubAnnotations` and `exitCodeFor` are also exported, with TypeScript declarations included.
 
-## Notes & limits
+## FAQ
+
+**Why not just Lighthouse CI?** Lighthouse measures what a browser
+actually loads for a URL — transfer size, LCP, real optimisation
+opportunities — and is stronger there. It also needs a served build
+and headless Chrome. image-budget is the cheap pre-check on the asset
+folder itself: no browser, seconds in CI, and it sees images no page
+references yet. They compose well.
+
+**Does it compress or resize anything?** No, deliberately. It
+reports; your existing pipeline (sharp, Squoosh, the framework's
+image component) fixes. A checker that also rewrites files is harder
+to trust in CI.
+
+**What counts as "size"?** Bytes on disk. If your CDN serves WebP/
+AVIF variants or gzip/brotli for SVG, budget the files you ship, or
+set per-format budgets to match the served variants.
+
+**Baseline or budgets — which one?** Both. Budgets stop the first
+4 MB hero; the baseline stops the slow creep no single budget catches.
+
+## Honest limits
 
 - Only headers are parsed: a file with a valid header and corrupt image
   data will pass the dimension checks. This is a budget tool, not an
@@ -159,11 +244,15 @@ console.log(result.summary); // counts, totalSize, byFormat, largest, …
   are not counted.
 - SVG dimensions come from `width`/`height` attributes or the `viewBox`;
   percentage-sized SVGs report no dimensions.
+- Baseline matching is by exact path; renames look like remove + add.
+- The AI-metadata audit is a heuristic signal scan, never proof of
+  how an image was made.
 
 ## Development
 
 ```bash
 node --test   # fixtures are generated buffers — no binary files in the repo
+npm run benchmark
 ```
 
 ## License

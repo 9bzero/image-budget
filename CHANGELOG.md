@@ -1,7 +1,17 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
 
+- Baseline regression checks (`--baseline <report.json>`,
+  `--write-baseline <path>`, `--max-growth <pct>`,
+  `compareBaseline()`, `checkImages({ baseline })`): images that grew
+  past the allowance since a committed JSON report fail CI, new
+  images warn, removals and total delta are summarised.
+- Image-count budget (`--max-count`, `maxCount`) with
+  `too-many-images`.
+- Published benchmark corpus (`benchmark/`, 83 labeled cases) with a
+  reproducible runner; README rewritten around the budget question
+  with an evidence table, FAQ and honest limits; `docs/COMPARISON.md`.
 - AI-image metadata audit (`--ai-audit`, `auditAiImageMetadata()`,
   `checkImages({ aiAudit: true })`): heuristic local scan for C2PA
   Content Credentials, XMP digitalSourceType, generator parameter

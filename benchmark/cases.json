@@ -1,0 +1,1256 @@
+{
+  "description": "Synthetic labeled corpus for image-budget. Header cases are generated buffers (valid headers, no real image data) with expected format/dimensions; check cases list files, options and exact expected issue codes.",
+  "cases": [
+    {
+      "kind": "header",
+      "builder": "png",
+      "args": [
+        1,
+        1
+      ],
+      "expected": {
+        "format": "png",
+        "width": 1,
+        "height": 1
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "jpeg",
+      "args": [
+        1,
+        1
+      ],
+      "expected": {
+        "format": "jpeg",
+        "width": 1,
+        "height": 1
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "gif",
+      "args": [
+        1,
+        1
+      ],
+      "expected": {
+        "format": "gif",
+        "width": 1,
+        "height": 1
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "webpLossy",
+      "args": [
+        1,
+        1
+      ],
+      "expected": {
+        "format": "webp",
+        "width": 1,
+        "height": 1,
+        "variant": "lossy"
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "webpLossless",
+      "args": [
+        1,
+        1
+      ],
+      "expected": {
+        "format": "webp",
+        "width": 1,
+        "height": 1,
+        "variant": "lossless"
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "webpExtended",
+      "args": [
+        1,
+        1
+      ],
+      "expected": {
+        "format": "webp",
+        "width": 1,
+        "height": 1,
+        "variant": "extended"
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "avif",
+      "args": [
+        1,
+        1
+      ],
+      "expected": {
+        "format": "avif",
+        "width": 1,
+        "height": 1
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "bmp",
+      "args": [
+        1,
+        1
+      ],
+      "expected": {
+        "format": "bmp",
+        "width": 1,
+        "height": 1
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "png",
+      "args": [
+        24,
+        24
+      ],
+      "expected": {
+        "format": "png",
+        "width": 24,
+        "height": 24
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "jpeg",
+      "args": [
+        24,
+        24
+      ],
+      "expected": {
+        "format": "jpeg",
+        "width": 24,
+        "height": 24
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "gif",
+      "args": [
+        24,
+        24
+      ],
+      "expected": {
+        "format": "gif",
+        "width": 24,
+        "height": 24
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "webpLossy",
+      "args": [
+        24,
+        24
+      ],
+      "expected": {
+        "format": "webp",
+        "width": 24,
+        "height": 24,
+        "variant": "lossy"
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "webpLossless",
+      "args": [
+        24,
+        24
+      ],
+      "expected": {
+        "format": "webp",
+        "width": 24,
+        "height": 24,
+        "variant": "lossless"
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "webpExtended",
+      "args": [
+        24,
+        24
+      ],
+      "expected": {
+        "format": "webp",
+        "width": 24,
+        "height": 24,
+        "variant": "extended"
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "avif",
+      "args": [
+        24,
+        24
+      ],
+      "expected": {
+        "format": "avif",
+        "width": 24,
+        "height": 24
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "bmp",
+      "args": [
+        24,
+        24
+      ],
+      "expected": {
+        "format": "bmp",
+        "width": 24,
+        "height": 24
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "png",
+      "args": [
+        800,
+        600
+      ],
+      "expected": {
+        "format": "png",
+        "width": 800,
+        "height": 600
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "jpeg",
+      "args": [
+        800,
+        600
+      ],
+      "expected": {
+        "format": "jpeg",
+        "width": 800,
+        "height": 600
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "gif",
+      "args": [
+        800,
+        600
+      ],
+      "expected": {
+        "format": "gif",
+        "width": 800,
+        "height": 600
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "webpLossy",
+      "args": [
+        800,
+        600
+      ],
+      "expected": {
+        "format": "webp",
+        "width": 800,
+        "height": 600,
+        "variant": "lossy"
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "webpLossless",
+      "args": [
+        800,
+        600
+      ],
+      "expected": {
+        "format": "webp",
+        "width": 800,
+        "height": 600,
+        "variant": "lossless"
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "webpExtended",
+      "args": [
+        800,
+        600
+      ],
+      "expected": {
+        "format": "webp",
+        "width": 800,
+        "height": 600,
+        "variant": "extended"
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "avif",
+      "args": [
+        800,
+        600
+      ],
+      "expected": {
+        "format": "avif",
+        "width": 800,
+        "height": 600
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "bmp",
+      "args": [
+        800,
+        600
+      ],
+      "expected": {
+        "format": "bmp",
+        "width": 800,
+        "height": 600
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "png",
+      "args": [
+        1920,
+        1080
+      ],
+      "expected": {
+        "format": "png",
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "jpeg",
+      "args": [
+        1920,
+        1080
+      ],
+      "expected": {
+        "format": "jpeg",
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "gif",
+      "args": [
+        1920,
+        1080
+      ],
+      "expected": {
+        "format": "gif",
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "webpLossy",
+      "args": [
+        1920,
+        1080
+      ],
+      "expected": {
+        "format": "webp",
+        "width": 1920,
+        "height": 1080,
+        "variant": "lossy"
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "webpLossless",
+      "args": [
+        1920,
+        1080
+      ],
+      "expected": {
+        "format": "webp",
+        "width": 1920,
+        "height": 1080,
+        "variant": "lossless"
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "webpExtended",
+      "args": [
+        1920,
+        1080
+      ],
+      "expected": {
+        "format": "webp",
+        "width": 1920,
+        "height": 1080,
+        "variant": "extended"
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "avif",
+      "args": [
+        1920,
+        1080
+      ],
+      "expected": {
+        "format": "avif",
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "bmp",
+      "args": [
+        1920,
+        1080
+      ],
+      "expected": {
+        "format": "bmp",
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "png",
+      "args": [
+        4000,
+        3000
+      ],
+      "expected": {
+        "format": "png",
+        "width": 4000,
+        "height": 3000
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "jpeg",
+      "args": [
+        4000,
+        3000
+      ],
+      "expected": {
+        "format": "jpeg",
+        "width": 4000,
+        "height": 3000
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "gif",
+      "args": [
+        4000,
+        3000
+      ],
+      "expected": {
+        "format": "gif",
+        "width": 4000,
+        "height": 3000
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "webpLossy",
+      "args": [
+        4000,
+        3000
+      ],
+      "expected": {
+        "format": "webp",
+        "width": 4000,
+        "height": 3000,
+        "variant": "lossy"
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "webpLossless",
+      "args": [
+        4000,
+        3000
+      ],
+      "expected": {
+        "format": "webp",
+        "width": 4000,
+        "height": 3000,
+        "variant": "lossless"
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "webpExtended",
+      "args": [
+        4000,
+        3000
+      ],
+      "expected": {
+        "format": "webp",
+        "width": 4000,
+        "height": 3000,
+        "variant": "extended"
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "avif",
+      "args": [
+        4000,
+        3000
+      ],
+      "expected": {
+        "format": "avif",
+        "width": 4000,
+        "height": 3000
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "bmp",
+      "args": [
+        4000,
+        3000
+      ],
+      "expected": {
+        "format": "bmp",
+        "width": 4000,
+        "height": 3000
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "png",
+      "args": [
+        333,
+        777
+      ],
+      "expected": {
+        "format": "png",
+        "width": 333,
+        "height": 777
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "jpeg",
+      "args": [
+        333,
+        777
+      ],
+      "expected": {
+        "format": "jpeg",
+        "width": 333,
+        "height": 777
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "gif",
+      "args": [
+        333,
+        777
+      ],
+      "expected": {
+        "format": "gif",
+        "width": 333,
+        "height": 777
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "webpLossy",
+      "args": [
+        333,
+        777
+      ],
+      "expected": {
+        "format": "webp",
+        "width": 333,
+        "height": 777,
+        "variant": "lossy"
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "webpLossless",
+      "args": [
+        333,
+        777
+      ],
+      "expected": {
+        "format": "webp",
+        "width": 333,
+        "height": 777,
+        "variant": "lossless"
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "webpExtended",
+      "args": [
+        333,
+        777
+      ],
+      "expected": {
+        "format": "webp",
+        "width": 333,
+        "height": 777,
+        "variant": "extended"
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "avif",
+      "args": [
+        333,
+        777
+      ],
+      "expected": {
+        "format": "avif",
+        "width": 333,
+        "height": 777
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "bmp",
+      "args": [
+        333,
+        777
+      ],
+      "expected": {
+        "format": "bmp",
+        "width": 333,
+        "height": 777
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "jpeg",
+      "args": [
+        4000,
+        3000,
+        {
+          "orientation": 1
+        }
+      ],
+      "expected": {
+        "format": "jpeg",
+        "width": 4000,
+        "height": 3000,
+        "orientation": 1,
+        "displayWidth": 4000,
+        "displayHeight": 3000
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "jpeg",
+      "args": [
+        4000,
+        3000,
+        {
+          "orientation": 3
+        }
+      ],
+      "expected": {
+        "format": "jpeg",
+        "width": 4000,
+        "height": 3000,
+        "orientation": 3,
+        "displayWidth": 4000,
+        "displayHeight": 3000
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "jpeg",
+      "args": [
+        4000,
+        3000,
+        {
+          "orientation": 6
+        }
+      ],
+      "expected": {
+        "format": "jpeg",
+        "width": 4000,
+        "height": 3000,
+        "orientation": 6,
+        "displayWidth": 3000,
+        "displayHeight": 4000
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "jpeg",
+      "args": [
+        4000,
+        3000,
+        {
+          "orientation": 8
+        }
+      ],
+      "expected": {
+        "format": "jpeg",
+        "width": 4000,
+        "height": 3000,
+        "orientation": 8,
+        "displayWidth": 3000,
+        "displayHeight": 4000
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "jpeg",
+      "args": [
+        1600,
+        900,
+        {
+          "progressive": true
+        }
+      ],
+      "expected": {
+        "format": "jpeg",
+        "width": 1600,
+        "height": 900,
+        "progressive": true
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "gif",
+      "args": [
+        320,
+        240,
+        {
+          "animated": true
+        }
+      ],
+      "expected": {
+        "format": "gif",
+        "width": 320,
+        "height": 240,
+        "animated": true
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "webpExtended",
+      "args": [
+        320,
+        240,
+        {
+          "animated": true
+        }
+      ],
+      "expected": {
+        "format": "webp",
+        "width": 320,
+        "height": 240,
+        "animated": true
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "avif",
+      "args": [
+        1200,
+        800,
+        "heic"
+      ],
+      "expected": {
+        "format": "heic",
+        "width": 1200,
+        "height": 800
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "svg",
+      "args": [
+        "width=\"24\" height=\"24\""
+      ],
+      "expected": {
+        "format": "svg",
+        "width": 24,
+        "height": 24
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "svg",
+      "args": [
+        "viewBox=\"0 0 100 50\""
+      ],
+      "expected": {
+        "format": "svg",
+        "width": 100,
+        "height": 50
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "svg",
+      "args": [
+        "width=\"200\" viewBox=\"0 0 100 50\""
+      ],
+      "expected": {
+        "format": "svg",
+        "width": 200,
+        "height": 100
+      }
+    },
+    {
+      "kind": "header",
+      "builder": "svg",
+      "args": [
+        ""
+      ],
+      "expected": {
+        "format": "svg",
+        "width": null,
+        "height": null
+      }
+    },
+    {
+      "kind": "truncated",
+      "builder": "png",
+      "args": [
+        800,
+        600
+      ],
+      "slice": 10
+    },
+    {
+      "kind": "truncated",
+      "builder": "jpeg",
+      "args": [
+        800,
+        600
+      ],
+      "slice": 6
+    },
+    {
+      "kind": "truncated",
+      "builder": "webpLossy",
+      "args": [
+        800,
+        600
+      ],
+      "slice": 16
+    },
+    {
+      "kind": "truncated",
+      "builder": "avif",
+      "args": [
+        800,
+        600
+      ],
+      "slice": 20
+    },
+    {
+      "kind": "unknown",
+      "text": "not an image at all"
+    },
+    {
+      "kind": "unknown",
+      "text": ""
+    },
+    {
+      "kind": "check",
+      "id": "clean",
+      "files": [
+        {
+          "path": "a.png",
+          "builder": "png",
+          "args": [
+            800,
+            600
+          ],
+          "size": 50000
+        }
+      ],
+      "opts": {},
+      "expectedCodes": []
+    },
+    {
+      "kind": "check",
+      "id": "over-budget",
+      "files": [
+        {
+          "path": "hero.jpg",
+          "builder": "jpeg",
+          "args": [
+            3000,
+            2000
+          ],
+          "size": 412000
+        }
+      ],
+      "opts": {},
+      "expectedCodes": [
+        "over-budget"
+      ]
+    },
+    {
+      "kind": "check",
+      "id": "near-budget",
+      "files": [
+        {
+          "path": "a.png",
+          "builder": "png",
+          "args": [
+            800,
+            600
+          ],
+          "size": 260000
+        }
+      ],
+      "opts": {},
+      "expectedCodes": [
+        "near-budget"
+      ]
+    },
+    {
+      "kind": "check",
+      "id": "total-over",
+      "files": [
+        {
+          "path": "a.jpg",
+          "builder": "jpeg",
+          "args": [
+            800,
+            600
+          ],
+          "size": 150000
+        },
+        {
+          "path": "b.jpg",
+          "builder": "jpeg",
+          "args": [
+            800,
+            600
+          ],
+          "size": 150000
+        }
+      ],
+      "opts": {
+        "totalBudget": "200kb"
+      },
+      "expectedCodes": [
+        "total-over-budget"
+      ]
+    },
+    {
+      "kind": "check",
+      "id": "mismatch",
+      "files": [
+        {
+          "path": "a.png",
+          "builder": "jpeg",
+          "args": [
+            800,
+            600
+          ],
+          "size": 50000
+        }
+      ],
+      "opts": {},
+      "expectedCodes": [
+        "extension-mismatch"
+      ]
+    },
+    {
+      "kind": "check",
+      "id": "svg-no-dims",
+      "files": [
+        {
+          "path": "icon.svg",
+          "builder": "svg",
+          "args": [
+            ""
+          ],
+          "size": 500
+        }
+      ],
+      "opts": {},
+      "expectedCodes": [
+        "svg-no-dimensions"
+      ]
+    },
+    {
+      "kind": "check",
+      "id": "oversized",
+      "files": [
+        {
+          "path": "hero.jpg",
+          "builder": "jpeg",
+          "args": [
+            3000,
+            2000
+          ],
+          "size": 100000
+        }
+      ],
+      "opts": {
+        "displayWidth": 800
+      },
+      "expectedCodes": [
+        "oversized-for-display"
+      ]
+    },
+    {
+      "kind": "check",
+      "id": "undersized",
+      "files": [
+        {
+          "path": "logo.png",
+          "builder": "png",
+          "args": [
+            400,
+            400
+          ],
+          "size": 20000
+        }
+      ],
+      "opts": {
+        "displayWidth": 800
+      },
+      "expectedCodes": [
+        "undersized-for-display"
+      ]
+    },
+    {
+      "kind": "check",
+      "id": "too-wide",
+      "files": [
+        {
+          "path": "a.png",
+          "builder": "png",
+          "args": [
+            3000,
+            100
+          ],
+          "size": 20000
+        }
+      ],
+      "opts": {
+        "maxWidth": 2000
+      },
+      "expectedCodes": [
+        "too-wide"
+      ]
+    },
+    {
+      "kind": "check",
+      "id": "count",
+      "files": [
+        {
+          "path": "a.png",
+          "builder": "png",
+          "args": [
+            10,
+            10
+          ],
+          "size": 1000
+        },
+        {
+          "path": "b.png",
+          "builder": "png",
+          "args": [
+            10,
+            10
+          ],
+          "size": 1000
+        },
+        {
+          "path": "c.png",
+          "builder": "png",
+          "args": [
+            10,
+            10
+          ],
+          "size": 1000
+        }
+      ],
+      "opts": {
+        "maxCount": 2
+      },
+      "expectedCodes": [
+        "too-many-images"
+      ]
+    },
+    {
+      "kind": "check",
+      "id": "baseline-grew",
+      "files": [
+        {
+          "path": "a.png",
+          "builder": "png",
+          "args": [
+            100,
+            100
+          ],
+          "size": 130000
+        }
+      ],
+      "opts": {
+        "baseline": {
+          "files": [
+            {
+              "path": "a.png",
+              "size": 100000
+            }
+          ]
+        }
+      },
+      "expectedCodes": [
+        "grew-since-baseline",
+        "total-grew-since-baseline"
+      ]
+    },
+    {
+      "kind": "check",
+      "id": "baseline-new",
+      "files": [
+        {
+          "path": "a.png",
+          "builder": "png",
+          "args": [
+            100,
+            100
+          ],
+          "size": 50000
+        }
+      ],
+      "opts": {
+        "baseline": {
+          "files": [
+            {
+              "path": "b.png",
+              "size": 50000
+            }
+          ]
+        }
+      },
+      "expectedCodes": [
+        "new-image"
+      ]
+    },
+    {
+      "kind": "check",
+      "id": "baseline-clean",
+      "files": [
+        {
+          "path": "a.png",
+          "builder": "png",
+          "args": [
+            100,
+            100
+          ],
+          "size": 101000
+        }
+      ],
+      "opts": {
+        "baseline": {
+          "files": [
+            {
+              "path": "a.png",
+              "size": 100000
+            }
+          ]
+        }
+      },
+      "expectedCodes": []
+    },
+    {
+      "kind": "check",
+      "id": "empty",
+      "files": [
+        {
+          "path": "a.png",
+          "size": 0
+        }
+      ],
+      "opts": {},
+      "expectedCodes": [
+        "empty-file"
+      ]
+    },
+    {
+      "kind": "check",
+      "id": "jpeg-size-100000",
+      "files": [
+        {
+          "path": "a.jpg",
+          "builder": "jpeg",
+          "args": [
+            1600,
+            900
+          ],
+          "size": 100000
+        }
+      ],
+      "opts": {},
+      "expectedCodes": []
+    },
+    {
+      "kind": "check",
+      "id": "jpeg-size-170000",
+      "files": [
+        {
+          "path": "a.jpg",
+          "builder": "jpeg",
+          "args": [
+            1600,
+            900
+          ],
+          "size": 170000
+        }
+      ],
+      "opts": {},
+      "expectedCodes": [
+        "near-budget"
+      ]
+    },
+    {
+      "kind": "check",
+      "id": "jpeg-size-250000",
+      "files": [
+        {
+          "path": "a.jpg",
+          "builder": "jpeg",
+          "args": [
+            1600,
+            900
+          ],
+          "size": 250000
+        }
+      ],
+      "opts": {},
+      "expectedCodes": [
+        "over-budget"
+      ]
+    }
+  ]
+}
