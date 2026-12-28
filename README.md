@@ -1,16 +1,14 @@
-# Are your web images within budget?
+# image-budget
 
 [![CI](https://github.com/9bzero/image-budget/actions/workflows/ci.yml/badge.svg)](https://github.com/9bzero/image-budget/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/9bzero/image-budget)](https://github.com/9bzero/image-budget/releases) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Node >=18](https://img.shields.io/badge/node-%3E%3D18-brightgreen.svg)](package.json)
 
-**Enforce size, count and dimension budgets on your web images — in
-CI, before a 4 MB hero photo ships, and before this pull request
-quietly makes last month's images heavier.**
+**Enforce size, count and dimension budgets on web images in CI.**
 
 - **Header-only, so fast:** dimensions are parsed from PNG, JPEG,
   WebP, GIF, SVG, AVIF/HEIC and BMP headers directly. Nothing is
   decoded; JPEG EXIF orientation is honoured, so phone photos are
   judged by displayed dimensions.
-- **Budgets that match how pages fail:** per-format size, total page
+- **Budgets:** per-format size, total page
   weight, image count, dimension caps, and oversized/undersized-for-
   display checks against CSS size × DPR.
 - **Baseline regression gate:** commit a JSON report once, then fail
@@ -19,7 +17,7 @@ quietly makes last month's images heavier.**
 - **Local-first:** zero dependencies, Node ≥ 18, GitHub Actions
   annotations that attach violations to the image file in the PR.
 
-## 10-second demo
+## Try it
 
 ```bash
 git clone https://github.com/9bzero/image-budget.git
@@ -32,7 +30,7 @@ npm run benchmark  # labeled corpus, see below
 Not published to npm yet, so clone-and-run is the supported install
 path; do not assume an `npx image-budget` package is this project.
 
-## Evidence, not adjectives
+## Benchmark results
 
 | Check | Published result |
 | --- | ---: |
@@ -214,7 +212,7 @@ console.log(result.summary); // counts, totalSize, byFormat, largest, …
 `parseSize`, `formatBytes`, `formatFromPath`, `formatReport`,
 `formatGitHubAnnotations` and `exitCodeFor` are also exported, with TypeScript declarations included.
 
-## FAQ
+## Questions
 
 **Why not just Lighthouse CI?** Lighthouse measures what a browser
 actually loads for a URL — transfer size, LCP, real optimisation
@@ -235,7 +233,7 @@ set per-format budgets to match the served variants.
 **Baseline or budgets — which one?** Both. Budgets stop the first
 4 MB hero; the baseline stops the slow creep no single budget catches.
 
-## Honest limits
+## Limitations
 
 - Only headers are parsed: a file with a valid header and corrupt image
   data will pass the dimension checks. This is a budget tool, not an
@@ -260,8 +258,6 @@ npm run benchmark
 MIT
 
 ## Related tools
-
-Part of a small local-first toolkit for Arabic AI workflows:
 
 - [arabic-prompt-check](https://github.com/9bzero/arabic-prompt-check) — lint Arabic prompts before they reach a model.
 - [ai-output-validator](https://github.com/9bzero/ai-output-validator) — validate structured model output and flag leaks.
